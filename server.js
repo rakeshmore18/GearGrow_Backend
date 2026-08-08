@@ -1,4 +1,5 @@
 // Import necessary packages
+require('dotenv').config(); // Load .env variables (JWT_SECRET, Twilio, etc.)
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
@@ -10,7 +11,6 @@ const multer = require("multer");
 const { createClient } = require('@supabase/supabase-js');
 const passwordValidator = require("password-validator");
 const nodemailer = require("nodemailer");
-//const { OAuth2Client } = require('google-auth-library');
 const Recommendation = require('./models/Recommendation');
 const { OAuth2Client } = require('google-auth-library');
 // --- Model Imports ---
@@ -32,7 +32,7 @@ const io = new Server(server, {
 // --- Configuration & Secrets ---
 // const MONGO_URI = "mongodb+srv://RAKESH:RAKESHNODE@cluster0.t0nogls.mongodb.net/GearGrow?retryWrites=true&w=majority";
 const MONGO_URI = "mongodb://127.0.0.1:27017/GearGrow"; // Fallback to local MongoDB due to Atlas ENOTFOUND error
-const JWT_SECRET = "your_jwt_secret_here";
+const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret_here";
 const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = "544554807569-eogsjmc8a1cvc8hjfciarfcbjojgqncj.apps.googleusercontent.com";
 
@@ -102,41 +102,7 @@ app.get('/api/recommendations', async (req, res) => {
         res.status(500).json({ message: 'Failed to get recommendations.' });
     }
 });
-app.post("/api/auth/google", async (req, res) => {
-  try {
-    const { credential } = req.body;
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: GOOGLE_CLIENT_ID,
-    });
-    const payload = ticket.getPayload();
-    const { name, email, sub: googleId } = payload;
-
-    // Check if the user already exists in your database
-    let user = await User.findOne({ email: email });
-
-    if (user) {
-      // If the user exists, create a token and log them in
-      const token = jwt.sign({ id: user._id, email: user.email }, JWT_SECRET, { expiresIn: "1d" });
-      res.json({
-        message: `Welcome back, ${user.name}`,
-        token,
-        name: user.name,
-        isProfileComplete: true,
-      });
-    } else {
-      // If it's a new user, send back their profile data so they can complete registration
-      res.json({
-        message: "New user, please complete your profile.",
-        isProfileComplete: false,
-        profile: { name, email, googleId },
-      });
-    }
-  } catch (error) {
-    console.error("Google auth error on backend:", error);
-    res.status(400).json({ message: "Google sign-in failed. Please try again." });
-  }
-});
+// NOTE: /api/auth/google is defined below under USER & AUTH ROUTES (includes user picture support)
 /* ---------------- USER & AUTH ROUTES ---------------- */
 app.post("/api/auth/register", async (req, res) => {
     try {
@@ -286,6 +252,7 @@ app.post("/api/equipment", authenticateToken, upload.array("images", 3), async (
             pricing: {
                 sale: Number(req.body['pricing.sale']),
                 rentPerDay: Number(req.body['pricing.rentPerDay']),
+                rentPerHectare: Number(req.body['pricing.rentPerHectare']),
             },
         });
 

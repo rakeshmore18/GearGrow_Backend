@@ -30,7 +30,8 @@ const equipmentSchema = new mongoose.Schema({
     },
     pricing: {
         sale: Number,
-        rentPerDay: Number
+        rentPerDay: Number,
+        rentPerHectare: Number
     },
     images: [String], // <--- CORRECT COMMA
     owner: {
